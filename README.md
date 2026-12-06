@@ -213,16 +213,9 @@ docker compose exec -T api pytest -q tests/test_integration.py::test_upload_back
 if ($LASTEXITCODE -ne 0) { throw "Endterm integration test failed" }
 ```
 
-This test creates a separate fresh file, waits for `BACKED_UP` and `VERIFIED`, deletes only that file's original, asserts an S3 HEAD returns 404, restores, and asserts byte equality and SHA-256 equality. Save a screenshot of the actual result. Screenshot 13 records the earlier manual run: `1 passed, 2 warnings in 1.72s`; test duration is not a performance benchmark. The warnings are from botocore's use of `datetime.utcnow()`.
+This test creates a separate fresh file, waits for `BACKED_UP` and `VERIFIED`, deletes only that file's original, asserts an S3 HEAD returns 404, restores, and asserts byte equality and SHA-256 equality.
 
-The complete test file now contains only two Part A tests. To run the health check and file recovery test together:
-
-```powershell
-docker compose exec -T api pytest -q tests/test_integration.py
-if ($LASTEXITCODE -ne 0) { throw "Part A tests failed" }
-```
-
-The full Part A test file passed during the final check against the assignment and DOCX on 2026-12-06: `2 passed, 3 warnings in 2.90s`. These three warnings came from the same botocore deprecation; both tests passed.
+The A5 run shown in the presentation completed with `1 passed, 3 warnings in 2.96s`. The warnings are from botocore's use of `datetime.utcnow()`; the test passed. Test duration is not a performance benchmark.
 
 ## Evidence and reproducibility
 
@@ -238,7 +231,14 @@ The full Part A test file passed during the final check against the assignment a
 
 Additional checks during the assisted recheck returned 401 for an invalid admin token, 422 for an empty file, 413 for a file above 5 MiB, and 403 for anonymous MinIO backup access. The screenshot of the open `.env` file is excluded.
 
-The `.env` file and working copies of sample/downloaded files in the repository root are ignored. Git attributes preserve screenshot bytes across checkouts. The report and five slides are separate Part A deliverables and have not been added to this repository at the owner's request. The local tags `endterm` and `endterm-pre-defense` identify the packaged code and evidence revision. GitHub publishing is configured separately when the repository URL is supplied.
+The `.env` file and working copies of sample/downloaded files in the repository root are ignored. Git attributes preserve screenshot bytes across checkouts.
+
+The final Part A submission materials are included in this repository:
+
+- [Short report, editable Word document](report/Campus_Wallet_Endterm_Report_Mikhalskiy_Ivan.docx)
+- [Presentation, five slides in PDF](report/slides/Short_Presentation_Endterm_Mikhalskiy_Ivan.pdf)
+
+The published tags `endterm` and `endterm-pre-defense` identify the tested Part A code and original screenshot evidence. The final report and presentation are available on `main`.
 
 ## Limitations and attribution
 

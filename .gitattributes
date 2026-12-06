@@ -1,2 +1,4 @@
 # Preserve screenshots without text conversion.
 evidence/screenshots/*.png binary
+*.docx binary
+*.pdf binary

@@ -1,6 +1,6 @@
 # Campus Wallet: Endterm file backup and recovery
 
-CSS4004 Distributed and Cloud Computing. Student: Mikhalskiy Ivan, S23068095.
+Distributed and Cloud Computing. Student: Mikhalskiy Ivan,
 
 This checkpoint accepts a file through FastAPI, stores the original in local MinIO, records its SHA-256 in a YugabyteDB catalogue, and creates a verified background backup. Recovery copies that backup to a separate `restored/` key and checks the recovered bytes again.
 
@@ -246,6 +246,5 @@ All copies share one host and one MinIO bucket, so disk or host loss can affect 
 
 Application source: *Campus Wallet, Receipt Backup and Recovery - Full Lab Tutorial*, sections 1-2, Part A A1-A5 and Part C, by Kazi Golam Rabbany. The reference implementation is the starting point for this individual lab.
 
-The submitted code is adapted from Part C to the Part A file subsystem. AI assistance helped correct commands for Windows PowerShell and explain selected technical concepts. It also supported Part A code scoping, troubleshooting, validation, and preparation of the report and slides. The student remains responsible for understanding and explaining the submitted code and results.
-
+The submitted code is adapted from Part C to the Part A file subsystem. AI assistance helped correct commands for Windows PowerShell and explain selected technical concepts. 
 Versioning reference: [AWS S3 versioning workflows](https://docs.aws.amazon.com/AmazonS3/latest/userguide/versioning-workflows.html).

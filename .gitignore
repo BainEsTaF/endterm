@@ -3,7 +3,7 @@ __pycache__/
 .pytest_cache/
 *.pyc
 
-# Working copies; recorded evidence copies are tracked under evidence/files/.
+# Local files used during the Part A demonstration.
 /sample.txt
 /backup-copy.txt
 /restored-copy.txt

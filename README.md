@@ -4,7 +4,18 @@ CSS4004 Distributed and Cloud Computing. Student: Mikhalskiy Ivan, S23068095.
 
 This checkpoint accepts a file through FastAPI, stores the original in local MinIO, records its SHA-256 in a YugabyteDB catalogue, and creates a verified background backup. Recovery copies that backup to a separate `restored/` key and checks the recovered bytes again.
 
-The Endterm stack has four services: `minio`, `yb1`, `api`, and `backup-worker-1`. The reference source also contains later Wallet functionality. Endterm uses one database node and one worker; the `cluster` profile belongs to the later assessment.
+This repository implements **Part A, A1-A5 only**. The stack has four services: `minio`, `yb1`, `api`, and `backup-worker-1`. It uses one database node and one backup worker. The submitted SQL schema defines two application tables: `files` and `backup_jobs`.
+
+| Component | Part A responsibility |
+|---|---|
+| `app/main.py` | Health, upload, catalogue, download and restore API |
+| `app/storage.py` | Private MinIO objects and SHA-256 on upload |
+| `app/schema.sql`, `app/db.py` | File catalogue and persistent backup jobs |
+| `app/worker.py` | Claim a job, verify the original, copy it and verify the backup |
+| `scripts/simulate_loss.py` | Delete the exact original key selected in A4 |
+| `tests/test_integration.py` | Dependency health and the complete file recovery test |
+
+The API exposes `/health`, `/files`, `/files/{file_id}`, `/files/{file_id}/download/{copy_kind}`, and `/files/{file_id}/restore`. Mutating routes require `X-Admin-Token`.
 
 ## Prerequisites
 
@@ -43,6 +54,8 @@ Set these fields in `.env` as plain `KEY=value` lines without quotes:
 | `DATABASE_URL` | `postgresql://yugabyte:yugabyte@yb1:5433/yugabyte` |
 | `S3_ENDPOINT_URL` | `http://localhost:9000` for the host CLI |
 | `S3_ENDPOINT_URL_INTERNAL` | `http://minio:9000` for the containers |
+
+`RUN_ID` is case sensitive in catalogue queries and S3 keys. Keep the exact same value in `.env`, CLI commands and demonstration evidence, including the capital `S` in `CWFB-S23068095-RUN01`.
 
 Generate separate random values for the two secret fields locally. Keep real values in `.env`; `.env.example` remains a template. The loader below handles the simple unquoted format used by the lab:
 
@@ -106,7 +119,7 @@ do {
         Start-Sleep -Seconds 2
     }
 } until ($dbReady)
-docker compose up --build -d api backup-worker-1
+docker compose up --build --wait --wait-timeout 180 api backup-worker-1
 docker compose ps
 ```
 
@@ -196,27 +209,43 @@ The response must show `RESTORED`. Recovery creates `restored/RUN_ID/file_id/sam
 ## A5. Run the Endterm integration test
 
 ```powershell
-New-Item -ItemType Directory -Path .\evidence\tests -Force | Out-Null
-docker compose exec -T api pytest -q tests/test_integration.py::test_upload_backup_loss_and_restore 2>&1 | Tee-Object -FilePath .\evidence\tests\latest-local-pytest.txt
+docker compose exec -T api pytest -q tests/test_integration.py::test_upload_backup_loss_and_restore
 if ($LASTEXITCODE -ne 0) { throw "Endterm integration test failed" }
 ```
 
-This test creates a separate fresh file, waits for backup, deletes only that file's original, restores and asserts byte equality and SHA-256 equality. The recorded manual run passed with two botocore deprecation warnings in 1.72 seconds. A separately captured packaging rerun and its actual duration are saved under `evidence/tests/`; test duration is not a performance benchmark.
+This test creates a separate fresh file, waits for `BACKED_UP` and `VERIFIED`, deletes only that file's original, asserts an S3 HEAD returns 404, restores, and asserts byte equality and SHA-256 equality. Save a screenshot of the actual result. Screenshot 13 records the earlier manual run: `1 passed, 2 warnings in 1.72s`; test duration is not a performance benchmark. The warnings are from botocore's use of `datetime.utcnow()`.
+
+The complete test file now contains only two Part A tests. To run the health check and file recovery test together:
+
+```powershell
+docker compose exec -T api pytest -q tests/test_integration.py
+if ($LASTEXITCODE -ne 0) { throw "Part A tests failed" }
+```
+
+The full Part A test file passed after the source cleanup and RUN_ID correction on 2026-12-06: `2 passed, 3 warnings in 3.39s`. These three warnings came from the same botocore deprecation; both tests passed.
 
 ## Evidence and reproducibility
 
-See [the evidence index](evidence/README.md), [run manifest](evidence/run_manifest.json) and [screenshot manifest](evidence/screenshots_manifest.csv). The selected captures cover tool versions, ignored credentials, MinIO versioning, database readiness, health, upload, VERIFIED backup, original loss and 404, restored bytes, and the integration result. Original screenshots are copied without pixel edits. Local sample, backup and restored files are preserved under `evidence/files/` with their SHA-256 checksums.
+`evidence/` contains only the original, unedited screenshots in `evidence/screenshots/`:
 
-Additional validation recorded during the assisted recheck returned 401 for an invalid admin token, 422 for an empty file, 413 for a file above 5 MiB, and 403 for anonymous MinIO backup access. Runtime logs contain no actual secret values. The screenshot of the open `.env` file is excluded.
+| Evidence | Screenshots |
+|---|---|
+| Tools and private configuration | [01: versions](evidence/screenshots/01-tool-versions.png), [02: ignored .env](evidence/screenshots/02-env-excluded-from-git.png) |
+| Local services ready | [03: versioning](evidence/screenshots/03-minio-versioning-enabled.png), [04: database](evidence/screenshots/04-yugabyte-ready.png), [05: four services](evidence/screenshots/05-four-services-running.png), [06: health and RUN_ID](evidence/screenshots/06-health-run-id.png) |
+| Upload and verified backup | [07: upload response](evidence/screenshots/07-upload-response.png), [08: catalogue](evidence/screenshots/08-catalogue-verified.png), [09: worker log](evidence/screenshots/09-worker-verification-log.png), [10: backup and hashes](evidence/screenshots/10-backup-objects-and-hashes.png) |
+| Loss and recovery | [11: deletion and 404](evidence/screenshots/11-original-loss-and-404.png), [12: restore and identical bytes](evidence/screenshots/12-restore-identical-bytes.png) |
+| Integration test | [13: original test result](evidence/screenshots/13-original-integration-test.png) |
 
-The `.env` file and working copies of sample/downloaded files in the repository root are ignored. Git attributes preserve exact bytes in screenshots, evidence samples and the captured raw pytest log across checkouts. Report and presentation files are intentionally kept outside this checkpoint for now at the owner's request. The local tags `endterm` and `endterm-pre-defense` identify the packaged code and evidence revision. GitHub publishing is configured separately when the repository URL is supplied.
+Additional checks during the assisted recheck returned 401 for an invalid admin token, 422 for an empty file, 413 for a file above 5 MiB, and 403 for anonymous MinIO backup access. The screenshot of the open `.env` file is excluded.
+
+The `.env` file and working copies of sample/downloaded files in the repository root are ignored. Git attributes preserve screenshot bytes across checkouts. The report and five slides are separate Part A deliverables and have not been added to this repository at the owner's request. The local tags `endterm` and `endterm-pre-defense` identify the packaged code and evidence revision. GitHub publishing is configured separately when the repository URL is supplied.
 
 ## Limitations and attribution
 
-All copies share one host and one MinIO bucket, so disk or host loss can affect every copy. The single database node and catalogue have no independent backup. Uploads are limited to 5 MiB and are read into memory. A static admin token protects mutating routes; catalogue and download routes do not implement per-user authentication. Keep the lab on a trusted local machine. The saved test covers the file recovery path, not the later distributed or Wallet scenarios.
+All copies share one host and one MinIO bucket, so disk or host loss can affect every copy. The single database node and catalogue have no independent backup. Uploads are limited to 5 MiB and are read into memory. A static admin token protects mutating routes; catalogue and download routes do not implement per-user authentication. Keep the lab on a trusted local machine. The integration test covers recovery of an individual uploaded file.
 
 Application source: *Campus Wallet, Receipt Backup and Recovery - Full Lab Tutorial*, sections 1-2, Part A A1-A5 and Part C, by Kazi Golam Rabbany. The reference implementation is the starting point for this individual lab.
 
-AI assistance was used for PowerShell command adaptation, troubleshooting, documentation, evidence packaging and validation. The student remains responsible for understanding and explaining the submitted code and results.
+The submitted code is adapted from Part C to the Part A file subsystem. AI assistance was used for PowerShell command adaptation, troubleshooting, Part A code scoping, documentation, evidence packaging and validation. The student remains responsible for understanding and explaining the submitted code and results.
 
 Versioning reference: [AWS S3 versioning workflows](https://docs.aws.amazon.com/AmazonS3/latest/userguide/versioning-workflows.html).

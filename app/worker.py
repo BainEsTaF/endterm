@@ -1,54 +1,14 @@
 import hashlib
-import json
 import logging
 import time
-import uuid
- 
+
 from .config import settings
-from .db import connect, init_db, money
-from .storage import copy_object, get_bytes, put_bytes
- 
+from .db import connect, init_db
+from .storage import copy_object, get_bytes
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("backup-worker")
- 
-def generate_one_receipt():
-    with connect() as conn, conn.cursor() as cur:
-        cur.execute(
-            "SELECT f.file_id,t.* FROM files f JOIN transfers t ON t.transfer_id=f.transfer_id "
-            "WHERE f.original_key IS NULL AND f.run_id=%s ORDER BY f.created_at LIMIT 1",
-            (settings.run_id,),
-        )
-        row = cur.fetchone()
-        if not row:
-            return False
-        cur.execute("SELECT account_id,direction,amount FROM ledger_entries "
-                    "WHERE transfer_id=%s ORDER BY direction",
-                    (row["transfer_id"],))
-        entries = [{"account_id": str(e["account_id"]), "direction": e["direction"],
-                    "amount": money(e["amount"])} for e in cur.fetchall()]
-        receipt = {
-            "run_id": row["run_id"], "transfer_id": str(row["transfer_id"]),
-            "from_account": str(row["from_account"]), "to_account": str(row["to_account"]),
-            "amount": money(row["amount"]), "ledger": entries,
-        }
-        data = json.dumps(receipt, sort_keys=True, indent=2).encode()
-        key = f"originals/{settings.run_id}/receipts/{row['transfer_id']}.json"
-        digest = put_bytes(key, data)
-        cur.execute(
-            "UPDATE files SET original_key=%s,sha256=%s,size_bytes=%s,"
-            "status='UPLOADED',updated_at=now() "
-            "WHERE file_id=%s AND original_key IS NULL",
-            (key, digest, len(data), row["file_id"]),
-        )
-        cur.execute("INSERT INTO backup_jobs(job_id,file_id,status) "
-                    "VALUES (%s,%s,'PENDING') ON CONFLICT(file_id) DO NOTHING",
-                    (uuid.uuid4(), row["file_id"]))
-        cur.execute("UPDATE transfers SET status='RECEIPT_READY' "
-                    "WHERE transfer_id=%s", (row["transfer_id"],))
-        conn.commit()
-        log.info("receipt generated transfer=%s sha256=%s", row["transfer_id"], digest)
-        return True
- 
+
 def claim_job():
     with connect() as conn, conn.cursor() as cur:
         cur.execute(
@@ -65,7 +25,7 @@ def claim_job():
         row = cur.fetchone()
         conn.commit()
         return row
- 
+
 def fail_job(job_id, message):
     with connect() as conn, conn.cursor() as cur:
         cur.execute(
@@ -76,7 +36,7 @@ def fail_job(job_id, message):
         )
         conn.commit()
     log.error("job failed job=%s error=%s", job_id, message)
- 
+
 def process_job(job):
     try:
         with connect() as conn, conn.cursor() as cur:
@@ -87,8 +47,6 @@ def process_job(job):
         original = get_bytes(row["original_key"])
         if hashlib.sha256(original).hexdigest() != row["sha256"]:
             raise ValueError("Original checksum differs from catalogue")
-        if settings.worker_delay_seconds:
-            time.sleep(settings.worker_delay_seconds)
         backup_key = f"backups/{row['run_id']}/{row['file_id']}/{row['original_name']}"
         copy_object(row["original_key"], backup_key)
         backup = get_bytes(backup_key)
@@ -112,14 +70,12 @@ def process_job(job):
         log.info("backup verified file=%s attempts=%s", row["file_id"], job["attempts"])
     except Exception as exc:
         fail_job(job["job_id"], f"{type(exc).__name__}: {exc}")
- 
+
 def run():
     init_db()
     log.info("starting worker=%s run=%s", settings.worker_id, settings.run_id)
     while True:
         try:
-            if generate_one_receipt():
-                continue
             job = claim_job()
             if job:
                 process_job(job)
@@ -128,6 +84,6 @@ def run():
         except Exception as exc:
             log.exception("worker loop error: %s", exc)
             time.sleep(3)
- 
+
 if __name__ == "__main__":
     run()

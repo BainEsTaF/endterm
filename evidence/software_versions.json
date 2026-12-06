@@ -1,6 +1,0 @@
-{
-  "docker": "Docker version 29.10.1, build c48360f",
-  "compose": "Docker Compose version v5.8.1",
-  "git_for_packaging": "git version 2.56.0.windows.4",
-  "aws_cli": "aws-cli/2.43.3 Python/3.14.10 Windows/11 script-exe/AMD64"
-}

@@ -1,272 +1,222 @@
-\# Campus Wallet, Receipt Backup and Recovery
+# Campus Wallet: Endterm file backup and recovery
 
-&#x20;
+CSS4004 Distributed and Cloud Computing. Student: Mikhalskiy Ivan, S23068095.
 
-CSS4004 Distributed and Cloud Computing reference project.
+This checkpoint accepts a file through FastAPI, stores the original in local MinIO, records its SHA-256 in a YugabyteDB catalogue, and creates a verified background backup. Recovery copies that backup to a separate `restored/` key and checks the recovered bytes again.
 
-&#x20;
+The Endterm stack has four services: `minio`, `yb1`, `api`, and `backup-worker-1`. The reference source also contains later Wallet functionality. Endterm uses one database node and one worker; the `cluster` profile belongs to the later assessment.
 
-This repository combines two assessments in one system:
+## Prerequisites
 
-&#x20;
+- Docker Desktop running Linux containers, with Docker Compose.
+- Git, AWS CLI and `curl.exe` available in PowerShell.
+- Internet access for the initial image pulls and Python package build. The running lab uses local services and does not require an AWS account.
 
-\- \*\*Endterm pre-defense (40 points):\*\* file upload, S3 catalogue metadata, SHA-256 verification, backup, simulated original loss, and restore.
+```powershell
+docker --version
+docker compose version
+git --version
+aws --version
+curl.exe --version
+```
 
-\- \*\*Final project (100 points):\*\* atomic campus-wallet transfers, double-entry ledger entries, deterministic JSON receipts, receipt backup, three YugabyteDB nodes, two backup workers, lease recovery, Raft failure experiments, and a full local Docker Compose deployment.
+Run the following commands from the repository root in **one PowerShell window**. Each single-line command is complete. Bash commands such as `source`, `export`, `printf`, `sha256sum` and `cmp` are replaced below with Windows commands.
 
-&#x20;
+## A1. Configure the local environment and MinIO
 
-\## Architecture
+Create the local configuration only if it does not already exist:
 
-&#x20;
+```powershell
+if (-not (Test-Path .\.env)) { Copy-Item .\.env.example .\.env }
+notepad .\.env
+```
 
-FastAPI writes wallet and catalogue data to YugabyteDB YSQL. Ordinary uploads and generated wallet receipts are stored in MinIO, a self-hosted S3-compatible object store running on your own machine, under `originals/`. Backup workers copy objects to `backups/`, download them again, and compare SHA-256 hashes before marking jobs `VERIFIED`. Restore copies a verified backup to `restored/` and verifies the restored bytes.
+Set these fields in `.env` as plain `KEY=value` lines without quotes:
 
-&#x20;
+| Field | Value or purpose |
+|---|---|
+| `RUN_ID` | Use your unique run, for example `CWFB-S23068095-RUN01` for this student's recorded session |
+| `S3_BUCKET` | Lowercase name, for example `campus-wallet-s23068095-run01` |
+| `ADMIN_TOKEN` | A long, locally generated API secret |
+| `AWS_ACCESS_KEY_ID` | Your chosen local MinIO username |
+| `AWS_SECRET_ACCESS_KEY` | A different long, locally generated MinIO password |
+| `DATABASE_URL` | `postgresql://yugabyte:yugabyte@yb1:5433/yugabyte` |
+| `S3_ENDPOINT_URL` | `http://localhost:9000` for the host CLI |
+| `S3_ENDPOINT_URL_INTERNAL` | `http://minio:9000` for the containers |
 
-A wallet transaction and its pending receipt metadata commit together in YugabyteDB. Receipt generation and S3 upload happen afterward in a worker. The receipt key and JSON content are deterministic, so retries do not create another financial transaction. Do not claim that YugabyteDB and S3 commit atomically.
+Generate separate random values for the two secret fields locally. Keep real values in `.env`; `.env.example` remains a template. The loader below handles the simple unquoted format used by the lab:
 
-&#x20;
+```powershell
+Get-Content .\.env | ForEach-Object {
+    $line = $_.Trim()
+    if ($line -and -not $line.StartsWith("#")) {
+        if (-not $line.Contains("=")) { throw "Invalid .env line" }
+        $name, $value = $line -split "=", 2
+        [Environment]::SetEnvironmentVariable($name.Trim(), $value.Trim(), "Process")
+    }
+}
+$api = "http://localhost:8000"
+$s3Endpoint = "http://localhost:9000"
+$bucket = $env:S3_BUCKET
+$runId = $env:RUN_ID
+git check-ignore .env
+git ls-files -- .env
+```
 
-\## Prerequisites
+The first Git check prints `.env`; the second prints nothing. Keep credentials out of screenshots and committed logs.
 
-&#x20;
+```powershell
+docker compose up -d minio
+docker compose ps minio
+```
 
-\- Python 3.12
+Open the [MinIO console](http://localhost:9001). Sign in using the two MinIO values in `.env`. After MinIO is ready, create the bucket once:
 
-\- Docker with Docker Compose
+```powershell
+aws s3api create-bucket --bucket "$bucket" --endpoint-url "$s3Endpoint"
+aws s3 ls --endpoint-url "$s3Endpoint"
+```
 
-\- AWS CLI (used as an S3-compatible client for your local MinIO)
+If the bucket already exists, reuse it. Optional versioning, enabled in the recorded run:
 
-\- A local MinIO object store (one Docker container in the Compose file, no cloud account needed)
+```powershell
+aws s3api put-bucket-versioning --bucket "$bucket" --endpoint-url "$s3Endpoint" --versioning-configuration Status=Enabled
+aws s3api get-bucket-versioning --bucket "$bucket" --endpoint-url "$s3Endpoint"
+```
 
-\- At least 8 GB free RAM for the final three-node local cluster
+## A2. Start one database node, the API and one worker
 
-\- Git
+The pinned YugabyteDB image runs as UID `10001`, GID `100`. A newly created named volume can initially belong to root, which caused `Permission denied: /home/yugabyte/yb_data/conf` in this run. Prepare the volume ownership once. This changes ownership of the database directory and preserves its contents:
 
-&#x20;
-
-\## Local endterm setup
-
-&#x20;
-
-1\. Copy `.env.example` to `.env`.
-
-2\. Replace `RUN\_ID`, `ADMIN\_TOKEN`, `S3\_BUCKET`, and the MinIO credential placeholders. Never commit `.env`.
-
-3\. Start MinIO and create the bucket using the commands in the lab tutorial (A1).
-
-4\. Start one database node, the API, and one worker:
-
-&#x20;
-
-```bash
-
+```powershell
+docker compose stop yb1
+docker compose run --rm --no-deps --user "0:0" --entrypoint /bin/sh yb1 -c "chown -R 10001:100 /home/yugabyte/yb_data"
 docker compose up -d yb1
+```
 
-until docker compose exec yb1 postgres/bin/pg\_isready -U yugabyte -h yb1; do sleep 2; done
+Wait for YSQL on port `5433`, with a bounded startup wait:
 
+```powershell
+$deadline = (Get-Date).AddSeconds(180)
+do {
+    docker compose exec -T yb1 postgres/bin/pg_isready -U yugabyte -h yb1 -p 5433
+    $dbReady = ($LASTEXITCODE -eq 0)
+    if (-not $dbReady) {
+        if ((Get-Date) -ge $deadline) { throw "Database not ready; inspect docker compose logs yb1" }
+        Start-Sleep -Seconds 2
+    }
+} until ($dbReady)
 docker compose up --build -d api backup-worker-1
-
 docker compose ps
-
-curl http://localhost:8000/health
-
 ```
 
-&#x20;
+Once the API starts, this must return `status=ok` and your RUN_ID:
 
-The health response must contain your own `RUN\_ID`.
-
-&#x20;
-
-\## Final cluster setup
-
-&#x20;
-
-Set the multi-host connection string in `.env`:
-
-&#x20;
-
-```text
-
-DATABASE\_URL=postgresql://yugabyte:yugabyte@yb1:5433,yb2:5433,yb3:5433/yugabyte?target\_session\_attrs=any
-
+```powershell
+Invoke-RestMethod "$api/health" | ConvertTo-Json
 ```
 
-&#x20;
+If startup fails, inspect `docker compose logs --tail=80 yb1 api backup-worker-1`. The regular database container continues to run as its default non-root user after the ownership preparation.
 
-Then start the remaining database nodes and second worker:
+## A3. Upload and verify a backup
 
-&#x20;
+Create and upload a small sample, then capture its generated UUID automatically:
 
-```bash
-
-docker compose --profile cluster up -d yb2 yb3
-
-docker compose --profile cluster up -d --build api backup-worker-1 backup-worker-2
-
+```powershell
+Set-Content -Path .\sample.txt -Value "Campus recovery evidence for $runId" -Encoding UTF8
+$uploadJson = curl.exe --silent --show-error --fail -X POST "$api/files?owner_name=student-a" -H "X-Admin-Token: $env:ADMIN_TOKEN" -F "file=@sample.txt"
+if ($LASTEXITCODE -ne 0) { throw "Upload failed" }
+$upload = $uploadJson | ConvertFrom-Json
+$fileId = $upload.file_id
+$upload | ConvertTo-Json
 ```
 
-&#x20;
+The worker automatically picks up the queued job. Wait for both successful states:
 
-Check membership through `yb\_servers()`. Inspect Raft leadership in the YugabyteDB tablet UI. Leadership is per tablet; there is not one global database leader.
-
-&#x20;
-
-\## Main API routes
-
-&#x20;
-
-| Method | Route | Purpose |
-
-|---|---|---|
-
-| GET | `/health` | Check YugabyteDB, MinIO (S3), and `RUN\_ID` |
-
-| POST | `/accounts` | Create a wallet account |
-
-| GET | `/accounts` | List accounts for the current run |
-
-| POST | `/transfers` | Make an idempotent atomic transfer |
-
-| GET | `/transfers/{transfer\_id}` | Read a transfer and receipt metadata |
-
-| GET | `/ledger/{transfer\_id}` | Read its DEBIT and CREDIT entries |
-
-| POST | `/files` | Upload an ordinary file |
-
-| GET | `/files` | List catalogue records for the current run |
-
-| GET | `/files/{file\_id}` | Read file and backup-job status |
-
-| GET | `/files/{file\_id}/download/{copy\_kind}` | Download `original`, `backup`, or `restored` |
-
-| POST | `/files/{file\_id}/restore` | Restore from a verified backup |
-
-&#x20;
-
-Mutating routes require `X-Admin-Token`. Transfers also require a unique `Idempotency-Key` containing 3–100 characters.
-
-&#x20;
-
-\## Integration tests
-
-&#x20;
-
-Run tests only against your own environment and test `RUN\_ID`:
-
-&#x20;
-
-```bash
-
-docker compose exec api pytest -q tests/test\_integration.py
-
+```powershell
+$deadline = (Get-Date).AddSeconds(60)
+do {
+    $catalogue = Invoke-RestMethod "$api/files/$fileId"
+    $verified = ($catalogue.file.status -eq "BACKED_UP" -and $catalogue.backup_job.status -eq "VERIFIED")
+    if ($catalogue.backup_job.status -eq "FAILED") { throw $catalogue.backup_job.last_error }
+    if (-not $verified) {
+        if ((Get-Date) -ge $deadline) { throw "Backup did not verify; inspect worker logs" }
+        Start-Sleep -Seconds 2
+    }
+} until ($verified)
+$catalogue | ConvertTo-Json -Depth 5
+docker compose logs --tail=50 backup-worker-1
 ```
 
-&#x20;
+Independently list the objects, download the backup and compare checksums:
 
-For the short endterm defense, run only:
-
-&#x20;
-
-```bash
-
-docker compose exec api pytest -q tests/test\_integration.py::test\_upload\_backup\_loss\_and\_restore
-
+```powershell
+aws s3 ls "s3://$bucket/originals/$runId/$fileId/" --recursive --endpoint-url "$s3Endpoint"
+aws s3 ls "s3://$bucket/backups/$runId/$fileId/" --recursive --endpoint-url "$s3Endpoint"
+aws s3 cp "s3://$bucket/backups/$runId/$fileId/sample.txt" .\backup-copy.txt --endpoint-url "$s3Endpoint"
+if ($LASTEXITCODE -ne 0) { throw "Backup download failed" }
+$sampleHash = (Get-FileHash .\sample.txt -Algorithm SHA256).Hash.ToLowerInvariant()
+$backupHash = (Get-FileHash .\backup-copy.txt -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($sampleHash -ne $upload.sha256 -or $backupHash -ne $sampleHash) { throw "Backup checksum mismatch" }
+Get-FileHash .\sample.txt, .\backup-copy.txt -Algorithm SHA256 | Format-List Path, Hash
 ```
 
-&#x20;
+Original key: `originals/RUN_ID/file_id/sample.txt`. Backup key: `backups/RUN_ID/file_id/sample.txt`. The catalogue stores metadata and copy keys; MinIO stores the bytes.
 
-The recovery test deletes only the original object in MinIO. Never delete the backup during the loss exercise.
+## A4. Simulate original loss and restore
 
-&#x20;
+Select the exact original key for this upload and validate it before deletion:
 
-\## Load test
-
-&#x20;
-
-Set `SENDER\_ID` and `RECEIVER\_ID` to funded accounts with enough balance for every request. Use small transfers and unique idempotency keys:
-
-&#x20;
-
-```bash
-
-export API\_URL=http://localhost:8000
-
-export SENDER\_ID='your-sender-uuid'
-
-export RECEIVER\_ID='your-receiver-uuid'
-
-export REQUEST\_COUNT=50
-
-export CONCURRENCY=5
-
-docker compose exec -e API\_URL -e ADMIN\_TOKEN -e SENDER\_ID -e RECEIVER\_ID \\
-
-\-e REQUEST\_COUNT -e CONCURRENCY \\
-
-api python scripts/load\_transfers.py
-
+```powershell
+$originalKey = aws s3api list-objects-v2 --bucket "$bucket" --endpoint-url "$s3Endpoint" --prefix "originals/$runId/$fileId/" --query "Contents[0].Key" --output text
+if ($LASTEXITCODE -ne 0 -or $originalKey -cne "originals/$runId/$fileId/sample.txt") { throw "Unexpected original key; deletion stopped" }
+$originalKey
+docker compose exec -T api python scripts/simulate_loss.py "$originalKey"
+aws s3api head-object --bucket "$bucket" --key "$originalKey" --endpoint-url "$s3Endpoint"
 ```
 
-&#x20;
+The final command must return **404 Not Found**. A connection error or 403 does not prove original loss. With versioning enabled, a normal delete creates a delete marker, so historical versions may remain. This application restores from `backups/`, not by rolling back an object version.
 
-Run load tests only against your own local deployment. Save raw output for the report.
+After confirming 404, restore and download the recovered copy:
 
-&#x20;
+```powershell
+$restore = Invoke-RestMethod -Method Post -Uri "$api/files/$fileId/restore" -Headers @{ "X-Admin-Token" = $env:ADMIN_TOKEN }
+$restore | ConvertTo-Json
+curl.exe --silent --show-error --fail -L "$api/files/$fileId/download/restored" -o .\restored-copy.txt
+if ($LASTEXITCODE -ne 0) { throw "Restored file download failed" }
+$restoredHash = (Get-FileHash .\restored-copy.txt -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($restoredHash -ne $sampleHash) { throw "Restored checksum mismatch" }
+Get-FileHash .\sample.txt, .\restored-copy.txt -Algorithm SHA256 | Format-List Path, Hash
+fc.exe /b .\sample.txt .\restored-copy.txt
+if ($LASTEXITCODE -eq 0) { "RESTORE TEST PASSED" } else { throw "Byte comparison failed" }
+```
 
-\## Evidence and submission
+The response must show `RESTORED`. Recovery creates `restored/RUN_ID/file_id/sample.txt`; the original key remains unavailable and the verified backup remains intact.
 
-&#x20;
+## A5. Run the Endterm integration test
 
-Keep these directories in your repository:
+```powershell
+New-Item -ItemType Directory -Path .\evidence\tests -Force | Out-Null
+docker compose exec -T api pytest -q tests/test_integration.py::test_upload_backup_loss_and_restore 2>&1 | Tee-Object -FilePath .\evidence\tests\latest-local-pytest.txt
+if ($LASTEXITCODE -ne 0) { throw "Endterm integration test failed" }
+```
 
-&#x20;
+This test creates a separate fresh file, waits for backup, deletes only that file's original, restores and asserts byte equality and SHA-256 equality. The recorded manual run passed with two botocore deprecation warnings in 1.72 seconds. A separately captured packaging rerun and its actual duration are saved under `evidence/tests/`; test duration is not a performance benchmark.
 
-\- `evidence/`: run manifest, raw test output, SQL results, checksum comparisons, deployment identifiers, and failure experiment records.
+## Evidence and reproducibility
 
-\- `report/`: concise endterm summary or final report.
+See [the evidence index](evidence/README.md), [run manifest](evidence/run_manifest.json) and [screenshot manifest](evidence/screenshots_manifest.csv). The selected captures cover tool versions, ignored credentials, MinIO versioning, database readiness, health, upload, VERIFIED backup, original loss and 404, restored bytes, and the integration result. Original screenshots are copied without pixel edits. Local sample, backup and restored files are preserved under `evidence/files/` with their SHA-256 checksums.
 
-\- `slides/`: five endterm slides or 10–12 final slides.
+Additional validation recorded during the assisted recheck returned 401 for an invalid admin token, 422 for an empty file, 413 for a file above 5 MiB, and 403 for anonymous MinIO backup access. Runtime logs contain no actual secret values. The screenshot of the open `.env` file is excluded.
 
-&#x20;
+The `.env` file and working copies of sample/downloaded files in the repository root are ignored. Git attributes preserve exact bytes in screenshots, evidence samples and the captured raw pytest log across checkouts. Report and presentation files are intentionally kept outside this checkpoint for now at the owner's request. The local tags `endterm` and `endterm-pre-defense` identify the packaged code and evidence revision. GitHub publishing is configured separately when the repository URL is supplied.
 
-Every final screenshot and report must be traceable to the same `RUN\_ID` and Git commit. Do not invent successful writes during quorum loss or copy performance values from another run.
+## Limitations and attribution
 
-&#x20;
+All copies share one host and one MinIO bucket, so disk or host loss can affect every copy. The single database node and catalogue have no independent backup. Uploads are limited to 5 MiB and are read into memory. A static admin token protects mutating routes; catalogue and download routes do not implement per-user authentication. Keep the lab on a trusted local machine. The saved test covers the file recovery path, not the later distributed or Wallet scenarios.
 
-\## Deployment summary
+Application source: *Campus Wallet, Receipt Backup and Recovery - Full Lab Tutorial*, sections 1-2, Part A A1-A5 and Part C, by Kazi Golam Rabbany. The reference implementation is the starting point for this individual lab.
 
-&#x20;
+AI assistance was used for PowerShell command adaptation, troubleshooting, documentation, evidence packaging and validation. The student remains responsible for understanding and explaining the submitted code and results.
 
-Deploy the same Compose file from your final Git tag on your own machine with docker compose --profile cluster up -d --build and the settings from .env. The MinIO object store ships in the same Compose stack, so no extra services are needed; keep strong MinIO credentials in .env and never commit them. Everything stays local: the API listens on http://localhost:8000, MinIO on http://localhost:9000, and the database and workers communicate over the private Compose network.
-
-&#x20;
-
-Persistent Docker volumes are not backups. The three database containers on one host demonstrate container/process failure, not host-level high availability.
-
-&#x20;
-
-\## Security and integrity rules
-
-&#x20;
-
-\- Never commit credentials, tokens, private keys, or `.env`.
-
-\- Do not expose ports 5433, 7000, 9000, or 15433 publicly.
-
-\- Keep the stack local: do not forward or expose its ports beyond your own machine.
-
-\- Recover the cluster fully between destructive experiments.
-
-\- Record software versions and disclose AI assistance.
-
-\- You must understand and be able to modify every part of the submitted code.
-
-&#x20;
-
-The source is syntax-checked reference code. Each student must run their own integration, recovery, failure, and deployment tests and submit actual results.
-
-
-
+Versioning reference: [AWS S3 versioning workflows](https://docs.aws.amazon.com/AmazonS3/latest/userguide/versioning-workflows.html).

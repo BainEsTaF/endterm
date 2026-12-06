@@ -2,3 +2,10 @@
 __pycache__/
 .pytest_cache/
 *.pyc
+
+# Working copies; recorded evidence copies are tracked under evidence/files/.
+/sample.txt
+/backup-copy.txt
+/restored-copy.txt
+/empty.txt
+/oversize.bin

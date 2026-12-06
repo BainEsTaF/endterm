@@ -1,0 +1,4 @@
+# Preserve exact evidence bytes on every platform.
+evidence/screenshots/*.png -text
+evidence/files/* -text
+evidence/tests/pytest-packaging-rerun.txt -text

@@ -1,0 +1,106 @@
+{
+  "student_name": "Mikhalskiy Ivan",
+  "student_id": "S23068095",
+  "git_author": {
+    "name": "BainEsTaF",
+    "email": "ivan.mixk@gmail.com"
+  },
+  "run_id": "CWFB-S23068095-RUN01",
+  "bucket": "campus-wallet-s23068095-run01",
+  "main_demonstration_file_id": "adfbfa9e-33b0-4536-98c3-88ffa758deb1",
+  "main_demonstration_sha256": "7869b42890b1e6a10a268268c31807ad8c365e050623cd745972f63db7ab3a75",
+  "main_demonstration_bytes": 54,
+  "application_source_commit": "98eced28f57d3fbe2c210b2f4af5447f52000c18",
+  "application_source_note": "Application source is unchanged from this baseline. Documentation and evidence are packaged in later commits.",
+  "submission_references": [
+    "endterm",
+    "endterm-pre-defense"
+  ],
+  "revision_lookup": "git rev-parse 'endterm^{commit}'",
+  "revision_note": "Resolve the tag to obtain the packaging commit; a committed manifest cannot contain its own commit hash.",
+  "local_endpoints": {
+    "api": "http://localhost:8000",
+    "minio_s3": "http://localhost:9000",
+    "minio_console": "http://localhost:9001"
+  },
+  "topology": {
+    "database_nodes": 1,
+    "backup_workers": 1,
+    "services": [
+      "minio",
+      "yb1",
+      "api",
+      "backup-worker-1"
+    ]
+  },
+  "original_manual_test": {
+    "result": "1 passed",
+    "warnings": 2,
+    "duration_seconds": 1.72,
+    "source": "screenshots/13-original-integration-test.png",
+    "screenshot_at_local": "2026-12-06T14:04:14+05:00"
+  },
+  "packaging_test_rerun": {
+    "command": "docker compose exec -T api pytest -q tests/test_integration.py::test_upload_backup_loss_and_restore",
+    "provenance": "Fresh Codex-assisted packaging rerun, requested by the repository owner; distinct from the original manual screenshot run.",
+    "started_at_utc": "2026-12-06T10:10:26.988267+00:00",
+    "finished_at_utc": "2026-12-06T10:10:29.871249+00:00",
+    "started_at_local": "2026-12-06T15:10:26.988267+05:00",
+    "finished_at_local": "2026-12-06T15:10:29.871249+05:00",
+    "timezone": "Asia/Qyzylorda (UTC+05:00)",
+    "exit_code": 0,
+    "summary": "1 passed, 2 warnings in 2.08s",
+    "raw_log": "tests/pytest-packaging-rerun.txt"
+  },
+  "files": [
+    {
+      "file": "files/sample.txt",
+      "bytes": 54,
+      "sha256": "7869b42890b1e6a10a268268c31807ad8c365e050623cd745972f63db7ab3a75"
+    },
+    {
+      "file": "files/backup-copy.txt",
+      "bytes": 54,
+      "sha256": "7869b42890b1e6a10a268268c31807ad8c365e050623cd745972f63db7ab3a75"
+    },
+    {
+      "file": "files/restored-copy.txt",
+      "bytes": 54,
+      "sha256": "7869b42890b1e6a10a268268c31807ad8c365e050623cd745972f63db7ab3a75"
+    }
+  ],
+  "signed_s3_head_results": [
+    {
+      "prefix": "originals",
+      "key": "originals/CWFB-S23068095-RUN01/adfbfa9e-33b0-4536-98c3-88ffa758deb1/sample.txt",
+      "status": 404
+    },
+    {
+      "prefix": "backups",
+      "key": "backups/CWFB-S23068095-RUN01/adfbfa9e-33b0-4536-98c3-88ffa758deb1/sample.txt",
+      "status": 200,
+      "bytes": 54
+    },
+    {
+      "prefix": "restored",
+      "key": "restored/CWFB-S23068095-RUN01/adfbfa9e-33b0-4536-98c3-88ffa758deb1/sample.txt",
+      "status": 200,
+      "bytes": 54
+    }
+  ],
+  "bucket_versioning": "Enabled",
+  "additional_validation": "runtime-checks.json records the actual 401, 422, 413 and anonymous MinIO 403 checks from the assisted audit.",
+  "software_versions": "software_versions.json",
+  "screenshot_manifest": "screenshots_manifest.csv",
+  "known_limitations": [
+    "One host and one MinIO bucket for all file copies",
+    "Single database node and one worker",
+    "5 MiB upload limit",
+    "No separate catalogue backup",
+    "Static admin token and no per-user authentication on reads"
+  ],
+  "assistance": "Manual screenshots are from the student session. The packaging rerun, recheck and evidence organisation used AI assistance.",
+  "report_and_slides": "Excluded from the repository for now at the owner's explicit request.",
+  "github_remote": "Not configured; owner will supply the URL later.",
+  "prepared_at_local": "2026-12-06T15:13:13.280069+05:00"
+}

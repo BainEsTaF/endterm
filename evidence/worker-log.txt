@@ -1,0 +1,5 @@
+backup-worker-1-1  | 2026-12-06 08:42:08,208 INFO starting worker=worker-1 run=CWFB-S23068095-RUN01
+backup-worker-1-1  | 2026-12-06 08:45:37,467 INFO backup verified file=7328dd67-cbe3-4b48-a198-37237d192c30 attempts=1
+backup-worker-1-1  | 2026-12-06 08:46:31,125 INFO backup verified file=adfbfa9e-33b0-4536-98c3-88ffa758deb1 attempts=1
+backup-worker-1-1  | 2026-12-06 09:04:03,512 INFO backup verified file=cbce5365-6d0b-421f-9c1c-9e33f60232bc attempts=1
+backup-worker-1-1  | 2026-12-06 10:10:28,990 INFO backup verified file=f79de69e-11ff-49b3-88f9-de8b4e1ac5e7 attempts=1

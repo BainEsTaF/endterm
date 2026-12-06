@@ -1,0 +1,26 @@
+{
+  "run_id": "CWFB-S23068095-RUN01",
+  "bucket": "campus-wallet-s23068095-run01",
+  "versioning": "Enabled",
+  "objects": [
+    {
+      "prefix": "originals",
+      "key": "originals/CWFB-S23068095-RUN01/adfbfa9e-33b0-4536-98c3-88ffa758deb1/sample.txt",
+      "status": 404
+    },
+    {
+      "prefix": "backups",
+      "key": "backups/CWFB-S23068095-RUN01/adfbfa9e-33b0-4536-98c3-88ffa758deb1/sample.txt",
+      "status": 200,
+      "bytes": 54
+    },
+    {
+      "prefix": "restored",
+      "key": "restored/CWFB-S23068095-RUN01/adfbfa9e-33b0-4536-98c3-88ffa758deb1/sample.txt",
+      "status": 200,
+      "bytes": 54
+    }
+  ],
+  "checked_at_utc": "2026-12-06T10:13:12.988290+00:00",
+  "checked_at_local": "2026-12-06T15:13:12.988290+05:00"
+}

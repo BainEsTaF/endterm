@@ -1,4 +1,7 @@
 # Preserve exact evidence bytes on every platform.
-evidence/screenshots/*.png -text
-evidence/files/* -text
+evidence/screenshots/*.png binary
+evidence/files/sample.txt binary
+evidence/files/backup-copy.txt binary
+evidence/files/restored-copy.txt binary
+evidence/files/SHA256SUMS.txt text eol=lf
 evidence/tests/pytest-packaging-rerun.txt -text

@@ -1,0 +1,70 @@
+{
+  "checked_at_utc": "2026-12-06T09:55:28.052225+00:00",
+  "results": [
+    {
+      "check": "health",
+      "status": 200,
+      "response": {
+        "status": "ok",
+        "run_id": "CWFB-S23068095-RUN01"
+      }
+    },
+    {
+      "check": "catalogue",
+      "status": 200,
+      "file_id": "adfbfa9e-33b0-4536-98c3-88ffa758deb1",
+      "file_status": "RESTORED",
+      "job": {
+        "status": "VERIFIED",
+        "worker_id": "worker-1",
+        "attempts": 1,
+        "last_error": null
+      }
+    },
+    {
+      "check": "local_file_hash",
+      "file": "sample.txt",
+      "bytes": 54,
+      "sha256": "7869b42890b1e6a10a268268c31807ad8c365e050623cd745972f63db7ab3a75"
+    },
+    {
+      "check": "local_file_hash",
+      "file": "backup-copy.txt",
+      "bytes": 54,
+      "sha256": "7869b42890b1e6a10a268268c31807ad8c365e050623cd745972f63db7ab3a75"
+    },
+    {
+      "check": "local_file_hash",
+      "file": "restored-copy.txt",
+      "bytes": 54,
+      "sha256": "7869b42890b1e6a10a268268c31807ad8c365e050623cd745972f63db7ab3a75"
+    },
+    {
+      "check": "invalid_admin_token",
+      "status": 401,
+      "expected": 401,
+      "pass": true,
+      "response": "{\"detail\":\"Valid X-Admin-Token is required\"}"
+    },
+    {
+      "check": "empty_file",
+      "status": 422,
+      "expected": 422,
+      "pass": true,
+      "response": "{\"detail\":\"Empty files are not allowed\"}"
+    },
+    {
+      "check": "oversize_file",
+      "status": 413,
+      "expected": 413,
+      "pass": true,
+      "response": "{\"detail\":\"Maximum file size is 5 MiB\"}"
+    },
+    {
+      "check": "anonymous_minio_backup_access",
+      "status": 403,
+      "expected": 403,
+      "pass": true
+    }
+  ]
+}

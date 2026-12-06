@@ -222,7 +222,7 @@ docker compose exec -T api pytest -q tests/test_integration.py
 if ($LASTEXITCODE -ne 0) { throw "Part A tests failed" }
 ```
 
-The full Part A test file passed after the source cleanup and RUN_ID correction on 2026-12-06: `2 passed, 3 warnings in 3.39s`. These three warnings came from the same botocore deprecation; both tests passed.
+The full Part A test file passed during the final check against the assignment and DOCX on 2026-12-06: `2 passed, 3 warnings in 2.90s`. These three warnings came from the same botocore deprecation; both tests passed.
 
 ## Evidence and reproducibility
 
@@ -246,6 +246,6 @@ All copies share one host and one MinIO bucket, so disk or host loss can affect 
 
 Application source: *Campus Wallet, Receipt Backup and Recovery - Full Lab Tutorial*, sections 1-2, Part A A1-A5 and Part C, by Kazi Golam Rabbany. The reference implementation is the starting point for this individual lab.
 
-The submitted code is adapted from Part C to the Part A file subsystem. AI assistance was used for PowerShell command adaptation, troubleshooting, Part A code scoping, documentation, evidence packaging and validation. The student remains responsible for understanding and explaining the submitted code and results.
+The submitted code is adapted from Part C to the Part A file subsystem. AI assistance helped correct commands for Windows PowerShell and explain selected technical concepts. It also supported Part A code scoping, troubleshooting, validation, and preparation of the report and slides. The student remains responsible for understanding and explaining the submitted code and results.
 
 Versioning reference: [AWS S3 versioning workflows](https://docs.aws.amazon.com/AmazonS3/latest/userguide/versioning-workflows.html).

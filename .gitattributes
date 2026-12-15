@@ -1,4 +1,9 @@
-# Preserve screenshots without text conversion.
+# Preserve screenshots and submitted document bytes.
+evidence/screenshots/**/*.png binary
 evidence/screenshots/*.png binary
 *.docx binary
 *.pdf binary
+
+# Raw logs and downloaded objects must retain their captured bytes.
+evidence/raw/** -text
+evidence/s3/** -text

@@ -9,3 +9,10 @@ __pycache__/
 /restored-copy.txt
 /empty.txt
 /oversize.bin
+
+# Local development and downloaded demonstration copies.
+.idea/
+.venv/
+/receipt-original.json
+/receipt-backup.json
+/report/Github Link.txt

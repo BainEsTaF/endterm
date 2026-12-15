@@ -1,135 +1,96 @@
-# Campus Wallet, Receipt Backup and Recovery
- 
-CSS4004 Distributed and Cloud Computing reference project.
- 
-This repository combines two assessments in one system:
- 
-- **Endterm pre-defense (40 points):** file upload, S3 catalogue metadata, SHA-256 verification, backup, simulated original loss, and restore.
-- **Final project (100 points):** atomic campus-wallet transfers, double-entry ledger entries, deterministic JSON receipts, receipt backup, three YugabyteDB nodes, two backup workers, lease recovery, Raft failure experiments, and a full local Docker Compose deployment.
- 
-## Architecture
- 
-FastAPI writes wallet and catalogue data to YugabyteDB YSQL. Ordinary uploads and generated wallet receipts are stored in MinIO, a self-hosted S3-compatible object store running on your own machine, under `originals/`. Backup workers copy objects to `backups/`, download them again, and compare SHA-256 hashes before marking jobs `VERIFIED`. Restore copies a verified backup to `restored/` and verifies the restored bytes.
- 
-A wallet transaction and its pending receipt metadata commit together in YugabyteDB. Receipt generation and S3 upload happen afterward in a worker. The receipt key and JSON content are deterministic, so retries do not create another financial transaction. Do not claim that YugabyteDB and S3 commit atomically.
- 
-## Prerequisites
- 
-- Python 3.12
-- Docker with Docker Compose
-- AWS CLI (used as an S3-compatible client for your local MinIO)
-- A local MinIO object store (one Docker container in the Compose file, no cloud account needed)
-- At least 8 GB free RAM for the final three-node local cluster
-- Git
- 
-## Local endterm setup
- 
-1. Copy `.env.example` to `.env`.
-2. Replace `RUN_ID`, `ADMIN_TOKEN`, `S3_BUCKET`, and the MinIO credential placeholders. Never commit `.env`.
-3. Start MinIO and create the bucket using the commands in the lab tutorial (A1).
-4. Start one database node, the API, and one worker:
- 
-```bash
-docker compose up -d yb1
-until docker compose exec yb1 postgres/bin/pg_isready -U yugabyte -h yb1; do sleep 2; done
-docker compose up --build -d api backup-worker-1
+# Campus Wallet Final Project
+
+Local wallet transfers, deterministic receipts and verified file backup/recovery.
+Mikhalskiy Ivan, S23068095. RUN_ID: `CWFB-S23068095-RUN01`.
+
+The final stack runs FastAPI, three YugabyteDB nodes, MinIO and two background workers on one Docker host. It retains the Endterm upload/catalogue/backup/loss/restore workflow.
+
+## Start and demonstrate
+
+Follow [DEPLOYMENT.md](DEPLOYMENT.md) for a clean checkout, credentials, initial bucket/cluster setup and readiness checks. Use [docs/DEMO.md](docs/DEMO.md) for the 10-minute PowerShell demonstration. Commands target Windows PowerShell 5.1. Use `curl.exe` for multipart uploads; bare `curl` is an alias for Invoke-WebRequest in that shell.
+
+Once `.env`, the bucket and cluster have been prepared:
+
+```powershell
+$env:COMPOSE_PROJECT_NAME = 'campus-wallet-backup'
+docker compose --profile cluster up -d --build
+Invoke-RestMethod http://localhost:8000/health
 docker compose ps
-curl http://localhost:8000/health
 ```
- 
-The health response must contain your own `RUN_ID`.
- 
-## Final cluster setup
- 
-Set the multi-host connection string in `.env`:
- 
-```text
-DATABASE_URL=postgresql://yugabyte:yugabyte@yb1:5433,yb2:5433,yb3:5433/yugabyte?target_session_attrs=any
-```
- 
-Then start the remaining database nodes and second worker:
- 
-```bash
-docker compose --profile cluster up -d yb2 yb3
-docker compose --profile cluster up -d --build api backup-worker-1 backup-worker-2
-```
- 
-Check membership through `yb_servers()`. Inspect Raft leadership in the YugabyteDB tablet UI. Leadership is per tablet; there is not one global database leader.
- 
-## Main API routes
- 
-| Method | Route | Purpose |
-|---|---|---|
-| GET | `/health` | Check YugabyteDB, MinIO (S3), and `RUN_ID` |
-| POST | `/accounts` | Create a wallet account |
-| GET | `/accounts` | List accounts for the current run |
-| POST | `/transfers` | Make an idempotent atomic transfer |
-| GET | `/transfers/{transfer_id}` | Read a transfer and receipt metadata |
-| GET | `/ledger/{transfer_id}` | Read its DEBIT and CREDIT entries |
-| POST | `/files` | Upload an ordinary file |
-| GET | `/files` | List catalogue records for the current run |
-| GET | `/files/{file_id}` | Read file and backup-job status |
-| GET | `/files/{file_id}/download/{copy_kind}` | Download `original`, `backup`, or `restored` |
-| POST | `/files/{file_id}/restore` | Restore from a verified backup |
- 
-Mutating routes require `X-Admin-Token`. Transfers also require a unique `Idempotency-Key` containing 3–100 characters.
- 
-## Integration tests
- 
-Run tests only against your own environment and test `RUN_ID`:
- 
-```bash
-docker compose exec api pytest -q tests/test_integration.py
-```
- 
-For the short endterm defense, run only:
- 
-```bash
+
+Compose reads `.env` for interpolation. Host-side PowerShell and AWS CLI also need the environment loaded as shown in the deployment guide. Shell variables can override `.env`; reload them after edits.
+
+## Implementation
+
+| File | Responsibility |
+| --- | --- |
+| `app/main.py` | Account/transfer API, ordered account locks, ledger writes, uploads and verified restore |
+| `app/worker.py` | Deterministic receipts, leased job claims, checksum backup and ownership-checked completion |
+| `app/schema.sql` | Accounts, transfers, double-entry ledger, file catalogue and backup jobs |
+| `app/storage.py` | MinIO reads, writes, copies and SHA-256 on upload |
+| `app/db.py`, `app/config.py` | SQL connection and environment settings |
+| `scripts/simulate_loss.py` | Delete the explicitly supplied original key during the recovery exercise |
+| `scripts/load_transfers.py` | 1.00 transfers with unique keys, throughput and latency summary |
+| `tests/test_integration.py` | Six integration tests |
+
+A new transfer locks both accounts in UUID order, checks balance, changes both balances and inserts a transfer, one DEBIT, one CREDIT and a pending receipt row in one SQL transaction. A repeated `(run_id, idempotency_key)` returns the existing transfer with HTTP 200. A new transfer returns HTTP 201.
+
+The worker serializes receipts with sorted JSON keys and fixed indentation. It verifies the original hash against the catalogue, copies the object, downloads the backup and verifies its hash before recording `BACKED_UP` / `VERIFIED`. Restore checks the backup and restored bytes against the catalogue hash.
+
+| Object | S3 key |
+| --- | --- |
+| Uploaded original | `originals/<RUN_ID>/<file_id>/<name>` |
+| Receipt original | `originals/<RUN_ID>/receipts/<transfer_id>.json` |
+| Backup | `backups/<RUN_ID>/<file_id>/<name>` |
+| Restored copy | `restored/<RUN_ID>/<file_id>/<name>` |
+
+## Recorded results
+
+Validated application code: `2942de7049d2fe06ee82cd3cab352a09cc42f05b`.
+The final packaging commit adds documentation and evidence without changing the tested application. Resolve the submitted release with `git rev-parse 'final-release^{}'`.
+
+- Final validation: **6 passed, 2 warnings in 7.30 s**, exit code 0. Raw output and timestamps are in evidence/raw. The earlier B7 screenshot records 6.02 s. Warnings concern botocore's deprecated `datetime.utcnow()` call.
+- Two concurrent 80.00 requests against 100.00: one HTTP 201, one HTTP 409, sender balance 20.00, exactly one transfer.
+- Lease recovery: `RUNNING / worker-2 / attempts=1` becomes `VERIFIED / worker-1 / attempts=2` after stopping worker-2.
+- Deployed smoke test: receipt verified, original deletion 404, restore hashes and bytes matched.
+- Redeploy without deleting volumes preserved accounts and catalogue entries.
+
+| Clients | Requests | Seconds | Requests/s | Median ms | P95 ms | Errors |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 50 | 22.77 | 2.20 | 434.28 | 513.59 | 0 |
+| 5 | 50 | 7.53 | 6.64 | 700.78 | 860.33 | 0 |
+| 10 | 50 | 5.42 | 9.23 | 953.34 | 1565.83 | 0 |
+
+Timings measure transfer HTTP responses, not completion of every asynchronous receipt backup. The B6 failure workload is separate from the B9 benchmark.
+
+## Submission materials
+
+- [Editable report](report/Campus_Wallet_Final_Report_Mikhalskiy_Ivan.docx) and [PDF](report/Campus_Wallet_Final_Report_Mikhalskiy_Ivan.pdf).
+- [12-slide PDF](report/slides/Campus_Wallet_Final_Presentation.pdf), [editable Canva link](report/slides/CANVA.md) and self-contained HTML source.
+- [Evidence index](evidence/README.md), [manifest](evidence/run_manifest.txt), raw outputs and original screenshots.
+- [Deployment guide](DEPLOYMENT.md), [live demo](docs/DEMO.md) and [viva notes](docs/VIVA.md).
+- Earlier Endterm files remain separately named. `endterm` and `endterm-pre-defense` preserve that checkpoint; `final-release` identifies the final package.
+
+## Tests
+
+These commands create their own test accounts/files. Run against this project's local test data:
+
+```powershell
+# Endterm A5 selected file test
 docker compose exec api pytest -q tests/test_integration.py::test_upload_backup_loss_and_restore
+# Final B7 all six tests
+docker compose exec -T api pytest -q tests/test_integration.py
 ```
- 
-The recovery test deletes only the original object in MinIO. Never delete the backup during the loss exercise.
- 
-## Load test
- 
-Set `SENDER_ID` and `RECEIVER_ID` to funded accounts with enough balance for every request. Use small transfers and unique idempotency keys:
- 
-```bash
-export API_URL=http://localhost:8000
-export SENDER_ID='your-sender-uuid'
-export RECEIVER_ID='your-receiver-uuid'
-export REQUEST_COUNT=50
-export CONCURRENCY=5
-docker compose exec -e API_URL -e ADMIN_TOKEN -e SENDER_ID -e RECEIVER_ID \
--e REQUEST_COUNT -e CONCURRENCY \
-api python scripts/load_transfers.py
-```
- 
-Run load tests only against your own local deployment. Save raw output for the report.
- 
-## Evidence and submission
- 
-Keep these directories in your repository:
- 
-- `evidence/`: run manifest, raw test output, SQL results, checksum comparisons, deployment identifiers, and failure experiment records.
-- `report/`: concise endterm summary or final report.
-- `slides/`: five endterm slides or 10–12 final slides.
- 
-Every final screenshot and report must be traceable to the same `RUN_ID` and Git commit. Do not invent successful writes during quorum loss or copy performance values from another run.
- 
-## Deployment summary
- 
-Deploy the same Compose file from your final Git tag on your own machine with docker compose --profile cluster up -d --build and the settings from .env. The MinIO object store ships in the same Compose stack, so no extra services are needed; keep strong MinIO credentials in .env and never commit them. Everything stays local: the API listens on http://localhost:8000, MinIO on http://localhost:9000, and the database and workers communicate over the private Compose network.
- 
-Persistent Docker volumes are not backups. The three database containers on one host demonstrate container/process failure, not host-level high availability.
- 
-## Security and integrity rules
- 
-- Never commit credentials, tokens, private keys, or `.env`.
-- Do not expose ports 5433, 7000, 9000, or 15433 publicly.
-- Keep the stack local: do not forward or expose its ports beyond your own machine.
-- Recover the cluster fully between destructive experiments.
-- Record software versions and disclose AI assistance.
-- You must understand and be able to modify every part of the submitted code.
- 
-The source is syntax-checked reference code. Each student must run their own integration, recovery, failure, and deployment tests and submit actual results.
+
+## Limitations
+
+All replicas share one host. MinIO originals/backups share one volume; there is no independent catalogue backup. SQL and S3 have separate commit boundaries. Leases have no heartbeat or fencing token. Ownership checks protect SQL completion rather than every S3 write. Reusing a key with a changed body returns the earlier transfer. Startup/failover can expose dependency errors and timeouts. The system uses HTTP, a static write token, reads without per-user authorization and 5 MiB in-memory uploads. The supplied Compose publishes host ports on all interfaces; use a trusted machine/network.
+
+## Sources and contribution
+
+Reference: *Campus Wallet, Receipt Backup and Recovery — Full Lab Tutorial*, §§1–2, Parts A–C and B9/D1. The core implementation follows the supplied source. Individual work includes configuration, PowerShell commands, experiments, evidence collection, the replay status fix and database startup troubleshooting.
+
+Raft: [YugabyteDB, Replication in DocDB](https://docs.yugabyte.com/stable/architecture/docdb-replication/replication/). A tablet has its own leader. `yb_servers()` shows membership, not leadership.
+Environment: [Docker, variable precedence](https://docs.docker.com/compose/how-tos/environment-variables/envvars-precedence/).
+
+Codex помогал конвертировать команды для powershell и исправления Errors во время выполнения.

@@ -1,0 +1,9 @@
+2942de7049d2fe06ee82cd3cab352a09cc42f05b 2026-12-15T11:11:56+05:00 BainEsTaF <ivan.mive@mail.ru> Add final wallet, receipts and cluster deployment
+e0e9513e706f65a11508cad50d98496dc2d02661 2026-12-07T01:23:24+05:00 BainEsTaF <ivan.mive@mail.ru> Complete A5 report and final wallet plan
+763c52e4a5ec0f41010cd7e56e88ac7d06edd34d 2026-12-07T00:26:32+05:00 BainEsTaF <ivan.mive@mail.ru> Update README
+d8fa117c4c107b1f29e2e68c52ff3f6407bc6215 2026-12-07T00:23:45+05:00 BainEsTaF <ivan.mive@mail.ru> Add final Part A report and presentation
+98f99512315170742456bab684d4db0003c22e54 2026-12-06T22:54:35+05:00 BainEsTaF <ivan.mive@mail.ru> Clarify PowerShell and conceptual AI assistance
+56f2fc89bb7c50f83e281206dac0c01685d3e8f4 2026-12-06T15:39:25+05:00 BainEsTaF <ivan.mive@mail.ru> Limit endterm submission to Part A file backup and recovery
+dd8fa3fd61b5e83a8d9a4e6dd96f68e22bc22ae1 2026-12-06T15:16:40+05:00 BainEsTaF <ivan.mive@mail.ru> Add verified endterm screenshots and test evidence
+ce7a839dfc2a2f1684cf1dc838f9dbb134cc569a 2026-12-06T15:15:21+05:00 BainEsTaF <ivan.mive@mail.ru> Document the PowerShell endterm workflow and preserve evidence bytes
+1a67e2f2a3ba5a279731072545b4dfcac0f36e74 2026-12-06T13:01:54+05:00 BainEsTaF <ivan.mive@mail.ru> Add reference application and Docker configuration

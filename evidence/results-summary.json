@@ -1,0 +1,54 @@
+{
+  "run_id": "CWFB-S23068095-RUN01",
+  "validated_code_commit": "2942de7049d2fe06ee82cd3cab352a09cc42f05b",
+  "historical_integration": {
+    "passed": 6,
+    "warnings": 2,
+    "seconds": 6.02,
+    "source": "screenshots/final/B7-01-reconciliation-and-six-passed-tests.png"
+  },
+  "load": [
+    {
+      "requests": 50,
+      "concurrency": 1,
+      "seconds": 22.77,
+      "requests_per_second": 2.2,
+      "median_ms": 434.28,
+      "p95_ms": 513.59,
+      "errors": 0
+    },
+    {
+      "requests": 50,
+      "concurrency": 5,
+      "seconds": 7.53,
+      "requests_per_second": 6.64,
+      "median_ms": 700.78,
+      "p95_ms": 860.33,
+      "errors": 0
+    },
+    {
+      "requests": 50,
+      "concurrency": 10,
+      "seconds": 5.42,
+      "requests_per_second": 9.23,
+      "median_ms": 953.34,
+      "p95_ms": 1565.83,
+      "errors": 0
+    }
+  ],
+  "worker_recovery": {
+    "job_id": "ccba4904-dd70-499b-a27b-16b960aef62a",
+    "before": "RUNNING worker-2 attempts=1",
+    "after": "VERIFIED worker-1 attempts=2"
+  },
+  "restored_file_id": "147ccf64-88a9-401d-81ea-9e01997926f4",
+  "restored_sha256": "b2dfaf557e4195ad1e2673d589dd6c44a8d1854690b1d0fef050aaf17e931242",
+  "final_integration": {
+    "passed": 6,
+    "warnings": 2,
+    "seconds": 7.3,
+    "exit_code": 0,
+    "raw_log": "raw/integration-tests.txt",
+    "context": "raw/integration-run-context.txt"
+  }
+}

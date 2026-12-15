@@ -1,0 +1,6 @@
+Command: docker compose exec -T api pytest -q tests/test_integration.py
+Started: 2026-12-15T12:55:30.5772353+05:00
+Ended: 2026-12-15T12:55:38.7259731+05:00
+Time zone: Asia/Qyzylorda, UTC+05:00
+Exit code: 0
+Validated code: 2942de7049d2fe06ee82cd3cab352a09cc42f05b

@@ -1,0 +1,19 @@
+{
+  "file": {
+    "file_id": "0b4e671e-7fd8-483d-afb7-2f6966e7bb63",
+    "run_id": "CWFB-S23068095-RUN01",
+    "owner_name": "wallet-service",
+    "original_name": "receipt-ee5c94f7-fc4c-419e-8b5c-5c40097ae7b0.json",
+    "file_kind": "RECEIPT",
+    "transfer_id": "ee5c94f7-fc4c-419e-8b5c-5c40097ae7b0",
+    "sha256": "037829389fc5d25a6c414302f89b9f38800c28fdcd2161facfb647d506774ae4",
+    "size_bytes": 499,
+    "status": "BACKED_UP"
+  },
+  "backup_job": {
+    "status": "VERIFIED",
+    "worker_id": "worker-1",
+    "attempts": 1,
+    "last_error": null
+  }
+}

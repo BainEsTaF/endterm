@@ -1,0 +1,1 @@
+{"version":2,"replicationInfo":{"liveReplicas":{"numReplicas":3,"placementBlocks":[{"cloudInfo":{"placementCloud":"cloud1","placementRegion":"datacenter1","placementZone":"rack1"},"minNumReplicas":3}],"placementUuid":"ZjhiOGRhZWYtMzMwOS00ZTc1LWEwNWMtMTFmMDYyOWQ3ZWRi"}},"clusterUuid":"f1a8c234-3332-49ef-9bd2-20c2e1bc00ea","universeUuid":"f4816762-e3d9-4640-b497-548f7ad86286"}

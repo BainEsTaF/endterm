@@ -1,0 +1,75 @@
+CAMPUS WALLET FINAL PROJECT — RUN MANIFEST
+
+Student: Mikhalskiy Ivan
+Student ID: S23068095
+Git author: BainEsTaF <ivan.mive@mail.ru>
+RUN_ID: CWFB-S23068095-RUN01
+Repository: https://github.com/BainEsTaF/endterm
+Release tag: final-release
+Validated application commit: 2942de7049d2fe06ee82cd3cab352a09cc42f05b
+Final packaging commit: resolve final-release^{commit} in Git. release-commit.txt in the submitted archive records the literal SHA after packaging.
+Earlier tags: endterm, endterm-pre-defense
+The final package does not change the validated application source.
+
+Host: Microsoft Windows 11 Home, 10.0.26200
+CPU: Intel Core i5-12500H, 12 cores, 16 logical processors
+Installed RAM: 15.73 GiB
+Docker: 29.10.1, build c48360f
+Compose: v5.8.1
+Docker resource allocation during benchmark: not separately recorded
+Application image: python:3.12-slim
+YugabyteDB: yugabytedb/yugabyte:2026.1.3.2-b1
+MinIO: coollabsio/minio:RELEASE.2025-10-15T17-29-55Z
+MinIO host endpoint: http://localhost:9000
+MinIO container endpoint: http://minio:9000
+Bucket: campus-wallet-s23068095-run01
+Compose project: campus-wallet-backup
+Deployment directory: D:\campus-wallet-final-deploy
+Topology: api, minio, yb1, yb2, yb3, backup-worker-1, backup-worker-2
+Named volumes: yb1-data, yb2-data, yb3-data, minio-data
+Database endpoints: yb1:5433,yb2:5433,yb3:5433
+Replication configuration: numReplicas=3
+Normal worker delay: 0 seconds
+Experiment delay: 10 seconds. Lease: 15 seconds.
+
+Time zone: Asia/Qyzylorda, UTC+05:00
+Original Final evidence dates: 2026-12-14 to 2026-12-15
+B7 screenshot capture: 2026-12-15 11:07:40 +05:00
+B9 screenshot capture: 2026-12-15 11:40:44 +05:00
+Exact historical command start/end times were not logged. Screenshot times are capture times.
+Read-only packaging audit: see raw/capture-context.txt.
+
+Historical integration: 6 passed, 2 warnings in 6.02 seconds
+Final integration: 6 passed, 2 warnings in 7.30 seconds; exit code 0
+Final test start: 2026-12-15T12:55:30.5772353+05:00
+Final test end: 2026-12-15T12:55:38.7259731+05:00
+Original raw final test output: raw/integration-tests.txt
+Historical B7 balance checkpoint: 3320.00
+Packaging balance checkpoint: 4380.00 after further funded test-account creation
+After final tests: 5440.00, including 1060.00 of new initial test-account funding
+Ledger violation query: 0 rows in historical screenshot and fresh read-only capture
+Worker recovery: job ccba4904-dd70-499b-a27b-16b960aef62a
+Before: RUNNING worker-2 attempt 1. Stop worker-2.
+After: VERIFIED worker-1 attempt 2.
+Race: one HTTP 201 and one HTTP 409; sender 20.00; receivers 0.00/80.00; one transfer
+DB failures: nodes/RF3 recorded; one-node stop and successful workload output; two-node stop produced ReadTimeout and temporary SQL refusal; health/membership recovered. No tablet-leader transition timeline is claimed.
+
+Deployment smoke: health ok; new 1.00 transfer; receipt BACKED_UP and job VERIFIED; fresh upload, original deletion 404, restore, matching hashes/bytes
+Restored file UUID: 147ccf64-88a9-401d-81ea-9e01997926f4
+Restored SHA-256: b2dfaf557e4195ad1e2673d589dd6c44a8d1854690b1d0fef050aaf17e931242
+Receipt original/backup bytes: 499 each
+Receipt SHA-256: 037829389fc5d25a6c414302f89b9f38800c28fdcd2161facfb647d506774ae4
+Unsigned MinIO object request: HTTP 403
+Current bucket versioning: no enabled status. Separate backup-key restore verified.
+Redeploy: down/up without -v preserved account IDs/balances and restored catalogue entry
+
+Load: 50 requests per level, amount 1.00, unique keys
+C1: 22.77 s; 2.20 req/s; median 434.28 ms; P95 513.59 ms; errors 0
+C5: 7.53 s; 6.64 req/s; median 700.78 ms; P95 860.33 ms; errors 0
+C10: 5.42 s; 9.23 req/s; median 953.34 ms; P95 1565.83 ms; errors 0
+Client: Windows host Python, API_URL=http://localhost:8000
+Timing ends at HTTP response, not eventual receipt-backup completion.
+
+Limitations: one host, shared MinIO volume, no catalogue backup, SQL/S3 boundary, leases without heartbeat/fencing generation, static write token, unauthenticated read routes, HTTP/published ports, 5 MiB in-memory upload, transient startup/failover errors, limited failure timeline evidence
+
+AI: Codex помогал конвертировать команды для powershell и исправления Errors во время выполнения.

@@ -1,0 +1,5 @@
+                job_id                |  status  | worker_id | attempts | lease_until 
+--------------------------------------+----------+-----------+----------+-------------
+ ccba4904-dd70-499b-a27b-16b960aef62a | VERIFIED | worker-1  |        2 | 
+(1 row)
+

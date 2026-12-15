@@ -1,0 +1,28 @@
+{
+  "run_id": "CWFB-S23068095-RUN01",
+  "bucket": "campus-wallet-s23068095-run01",
+  "objects": [
+    {
+      "key": "backups/CWFB-S23068095-RUN01/147ccf64-88a9-401d-81ea-9e01997926f4/sample.txt",
+      "size_bytes": 52,
+      "sha256": "b2dfaf557e4195ad1e2673d589dd6c44a8d1854690b1d0fef050aaf17e931242"
+    },
+    {
+      "key": "restored/CWFB-S23068095-RUN01/147ccf64-88a9-401d-81ea-9e01997926f4/sample.txt",
+      "size_bytes": 52,
+      "sha256": "b2dfaf557e4195ad1e2673d589dd6c44a8d1854690b1d0fef050aaf17e931242"
+    },
+    {
+      "key": "originals/CWFB-S23068095-RUN01/receipts/ee5c94f7-fc4c-419e-8b5c-5c40097ae7b0.json",
+      "size_bytes": 499,
+      "sha256": "037829389fc5d25a6c414302f89b9f38800c28fdcd2161facfb647d506774ae4"
+    },
+    {
+      "key": "backups/CWFB-S23068095-RUN01/0b4e671e-7fd8-483d-afb7-2f6966e7bb63/receipt-ee5c94f7-fc4c-419e-8b5c-5c40097ae7b0.json",
+      "size_bytes": 499,
+      "sha256": "037829389fc5d25a6c414302f89b9f38800c28fdcd2161facfb647d506774ae4"
+    }
+  ]
+}
+Original head_object HTTP status: 404
+Bucket versioning: null

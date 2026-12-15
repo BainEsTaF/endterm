@@ -1,0 +1,19 @@
+{
+  "amount": "25.00",
+  "from_account": "b4defd10-d65a-4ce6-85da-8c38386119f3",
+  "ledger": [
+    {
+      "account_id": "70585089-f5fb-4c80-86c4-931b93ea6bca",
+      "amount": "25.00",
+      "direction": "CREDIT"
+    },
+    {
+      "account_id": "b4defd10-d65a-4ce6-85da-8c38386119f3",
+      "amount": "25.00",
+      "direction": "DEBIT"
+    }
+  ],
+  "run_id": "CWFB-S23068095-RUN01",
+  "to_account": "70585089-f5fb-4c80-86c4-931b93ea6bca",
+  "transfer_id": "ee5c94f7-fc4c-419e-8b5c-5c40097ae7b0"
+}

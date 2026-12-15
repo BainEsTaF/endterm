@@ -1,0 +1,74 @@
+[
+  {
+    "slide": 1,
+    "title": "CSS4004  FINAL PROJECT",
+    "notes": "Opening, 25 seconds. Explain the two problems: a repeated request must not pay twice, and a lost object must remain recoverable. All recorded experiments use this RUN_ID. The full validated code SHA is in the report and manifest.",
+    "sources": "Course lab, B9 required slide order; validated application commit 2942de7049d2fe06ee82cd3cab352a09cc42f05b"
+  },
+  {
+    "slide": 2,
+    "title": "Integrated local architecture",
+    "notes": "45 seconds. Distinguish money and metadata in SQL from bytes in MinIO. Workers poll SQL, generate receipts, then verify S3 copies. Host endpoints use localhost. Container connections use service names. Volumes survive container replacement, but all services share one laptop.",
+    "sources": "docker-compose.yml; app/main.py, worker.py and schema.sql at validated code commit"
+  },
+  {
+    "slide": 3,
+    "title": "Endterm recovery still works",
+    "notes": "40 seconds. Describe the SHA-256 integrity checks and explain that UUID and content hash have different roles. Show the Endterm saved byte comparison, then point out that the Final deployment also passed a new-object restore smoke test.",
+    "sources": "Evidence screenshots 07–12; B8-09 through B8-12; app/main.py restore handler"
+  },
+  {
+    "slide": 4,
+    "title": "Atomic transfer and ledger",
+    "notes": "50 seconds. Explain SELECT FOR UPDATE, consistent lock order, Decimal/NUMERIC and rollback. The pending receipt row is inside the financial transaction, while the S3 write happens later. The ledger records the same amount on each side.",
+    "sources": "app/main.py transfer handler; app/schema.sql; B2-01, B2-02 and B3-01 screenshots"
+  },
+  {
+    "slide": 5,
+    "title": "No duplicate payment or overspending",
+    "notes": "55 seconds. Replaying the same key must return the prior transfer rather than debit again. For the race, both requests use different keys, so balance locking is the protection. One 80.00 transfer commits, the other sees only 20.00 and returns 409. Mention the explicit JSONResponse 200 replay correction.",
+    "sources": "B3-01, B3-02 and B3-03 screenshots; main.py; test_wallet_transfer_and_idempotency"
+  },
+  {
+    "slide": 6,
+    "title": "Receipt generation joins wallet and backup",
+    "notes": "50 seconds. Show the fields in the saved receipt JSON. A deterministic key and deterministic bytes allow receipt work to be repeated without a second financial transaction. The worker compares both original and backup against the catalogue hash. SQL and S3 remain separate commit boundaries.",
+    "sources": "B4-01 and B4-02; evidence/s3/receipt-original.json and receipt-backup.json; app/worker.py"
+  },
+  {
+    "slide": 7,
+    "title": "A second worker completes the stale job",
+    "notes": "55 seconds. Follow the same job UUID through both SQL tables shown in the screenshot. attempts rises from 1 to 2. Ownership changes after lease expiry, then checksum verification finishes. A stale owner cannot update VERIFIED once another worker owns the job. It can still attempt S3 writes, which is a limitation.",
+    "sources": "B5-01 screenshot; job ccba4904-dd70-499b-a27b-16b960aef62a; app/worker.py claim_job and process_job"
+  },
+  {
+    "slide": 8,
+    "title": "Three nodes and failure observations",
+    "notes": "60 seconds. Explain quorum for an RF3 tablet: two replicas can form a majority, one cannot. The saved evidence records node stops, timeouts and recovery. Do not claim an individual tablet leader transition from yb_servers, because that function shows membership. The UI capture shows under-replication during the experiment.",
+    "sources": "B1-01 and B6 screenshots; YugabyteDB Replication in DocDB, https://docs.yugabyte.com/stable/architecture/docdb-replication/replication/"
+  },
+  {
+    "slide": 9,
+    "title": "Local deployment and persistence",
+    "notes": "45 seconds. Explain the clean clone and fixed Compose project name. Point to the same account balances and file catalogue after down/up without -v. State that persistence of a volume does not equal an independent backup. The deployment guide documents readiness and local YB troubleshooting.",
+    "sources": "B8-01 through B8-17; raw/compose-status.txt, health.json and s3-anonymous-access.txt; DEPLOYMENT.md"
+  },
+  {
+    "slide": 10,
+    "title": "Integration tests and load results",
+    "notes": "60 seconds. The final raw integration run passed six tests in 7.30 seconds, with two warnings and exit code 0. The earlier B7 screenshot shows its own 6.02-second run. Read throughput and latency together: concurrency improves completed requests per second but increases waiting time. These timings end at the HTTP response rather than completion of every receipt backup. All benchmark runs report zero HTTP errors.",
+    "sources": "evidence/raw/integration-tests.txt and integration-run-context.txt; B7-01 and B9-01 screenshots; raw/load-c1.txt, load-c5.txt, load-c10.txt; scripts/load_transfers.py"
+  },
+  {
+    "slide": 11,
+    "title": "Limits of this implementation",
+    "notes": "45 seconds. Discuss SQL/S3 consistency and host loss. A verified S3 copy helps with original-object loss but cannot recover a deleted MinIO volume. Worker ownership checks protect SQL completion after takeover but do not fence every S3 write. Changed payload under the same idempotency key is another reference-code limitation.",
+    "sources": "app/main.py, worker.py and docker-compose.yml; report section 7"
+  },
+  {
+    "slide": 12,
+    "title": "Contributions and final result",
+    "notes": "30 seconds. Credit the tutorial reference implementation and distinguish individual configuration, experiments and the replay-status fix. Give the requested AI disclosure. Finish with the actual demonstrated result, then move to the live demonstration and viva.",
+    "sources": "Course lab, Parts A–C; Git history; saved evidence. AI assistance disclosure supplied by the student."
+  }
+]

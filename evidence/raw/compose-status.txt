@@ -1,0 +1,7 @@
+api running Up About an hour (healthy)
+backup-worker-1 running Up About an hour
+backup-worker-2 running Up About an hour
+minio running Up About an hour
+yb1 running Up About an hour
+yb2 running Up About an hour
+yb3 running Up About an hour

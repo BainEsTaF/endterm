@@ -1,0 +1,19 @@
+{
+  "file": {
+    "file_id": "147ccf64-88a9-401d-81ea-9e01997926f4",
+    "run_id": "CWFB-S23068095-RUN01",
+    "owner_name": "deployment-smoke",
+    "original_name": "sample.txt",
+    "file_kind": "UPLOAD",
+    "transfer_id": null,
+    "sha256": "b2dfaf557e4195ad1e2673d589dd6c44a8d1854690b1d0fef050aaf17e931242",
+    "size_bytes": 52,
+    "status": "RESTORED"
+  },
+  "backup_job": {
+    "status": "VERIFIED",
+    "worker_id": "worker-1",
+    "attempts": 1,
+    "last_error": null
+  }
+}

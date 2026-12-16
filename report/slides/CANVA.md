@@ -1,9 +1,5 @@
 # Editable final presentation
 
-Canva: https://www.canva.com/d/Cj7-b7D0BdV0sDB
+Open the [editable 12-slide presentation in Canva](https://www.canva.com/d/FQceVIB_IhjNotS).
 
-Design ID: DAHdx9RsfBE
-
-12 slides, 1440 × 810. The supplied Endterm PDF provided the black/white layout, Arial and purple accent. The presentation contains real screenshot excerpts, editable text/diagrams and throughput bars, plus presenter notes.
-
-The PDF is the offline submission copy. The self-contained HTML embeds the selected screenshot excerpts. Original screenshots remain unchanged in evidence/screenshots.
+The [submission PDF](Campus_Wallet_Final_Presentation.pdf) contains the final slides. The HTML and speaker notes in this folder document the earlier layout. Experiment screenshots are in [the evidence folder](../../evidence/screenshots).
